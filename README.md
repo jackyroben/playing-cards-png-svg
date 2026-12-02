@@ -1,6 +1,6 @@
 # Free playing cards PNG & SVG — card game assets
 
-Seven free playing card deck designs for solitaire, poker, blackjack, educational projects and card game development. **413 original card graphics** (59 per deck), with SVG source files, spritesheets and JSON atlases. Licensed CC BY 4.0.
+Seven free playing card deck designs for solitaire, poker, blackjack, educational projects and card game development. **413 original card graphics** (59 per deck), available as individual SVG and 2× PNG graphics, with spritesheets and JSON atlases. Licensed CC BY 4.0.
 
 [Official playing card resource library and PNG downloads](https://reussite-carte.com/ressources-cartes/) · [Free Itch.io asset pack](https://reussit-ecarte.itch.io/free-playing-cards)
 
@@ -8,27 +8,27 @@ Seven free playing card deck designs for solitaire, poker, blackjack, educationa
 
 ## Download playing card assets
 
-| Deck style | Individual SVG cards + atlas | Preview |
-| --- | --- | --- |
-| Classic French | [SVG ZIP](decks/classic-french-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/classic-french-playing-cards.svg) |
-| Minimalist | [SVG ZIP](decks/minimalist-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/minimalist-playing-cards.svg) |
-| Vintage | [SVG ZIP](decks/vintage-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/vintage-playing-cards.svg) |
-| High contrast | [SVG ZIP](decks/high-contrast-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/high-contrast-playing-cards.svg) |
-| Four-color suits | [SVG ZIP](decks/four-color-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/four-color-playing-cards.svg) |
-| Large index | [SVG ZIP](decks/large-index-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/large-index-playing-cards.svg) |
-| Pixel art | [SVG ZIP](decks/pixel-art-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/pixel-art-playing-cards.svg) |
+| Deck style | PNG ZIP (2×) | SVG ZIP | Preview |
+| --- | --- | --- | --- |
+| Classic French | [PNG ZIP](png/classic-french-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/classic-french-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/classic-french-playing-cards.svg) |
+| Minimalist | [PNG ZIP](png/minimalist-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/minimalist-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/minimalist-playing-cards.svg) |
+| Vintage | [PNG ZIP](png/vintage-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/vintage-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/vintage-playing-cards.svg) |
+| High contrast | [PNG ZIP](png/high-contrast-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/high-contrast-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/high-contrast-playing-cards.svg) |
+| Four-color suits | [PNG ZIP](png/four-color-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/four-color-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/four-color-playing-cards.svg) |
+| Large index | [PNG ZIP](png/large-index-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/large-index-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/large-index-playing-cards.svg) |
+| Pixel art | [PNG ZIP](png/pixel-art-playing-cards-png.zip?raw=true) | [SVG ZIP](decks/pixel-art-playing-cards-svg.zip?raw=true) | [Sprite sheet](previews/pixel-art-playing-cards.svg) |
 
 Each ZIP contains 52 card faces, two jokers, three card backs, an empty slot, a foundation marker, a sprite sheet, JSON atlas and license. Court ranks use French indices **V/D/R** (equivalent to J/Q/K). These are not English-indexed decks.
 
 ## PNG playing card images
 
-Use the [free browser-based PNG exporter](https://reussite-carte.com/ressources-cartes/) to export individual cards or a complete PNG deck at your chosen resolution. This repository includes SVG ZIPs; pre-rendered PNG packages will be listed here only after successful export and validation.
+Download the pre-rendered PNG ZIPs directly from the table above. Each includes 59 individual PNG graphics, a PNG sprite sheet, a scaled JSON atlas and attribution files. All seven packages passed automated archive and image validation. For other resolutions, use the [free browser-based PNG exporter](https://reussite-carte.com/ressources-cartes/). The export is reproducible with `scripts/export_png.py` and the [build workflow](.github/workflows/build-png.yml).
 
 ## Use in a card game
 
 1. Download a ZIP and extract it to your game's assets directory.
-2. Load an individual SVG, or use the included `spritesheet.svg` and `atlas.json` for sprite coordinates.
-3. For PNG-only engines, export the deck to PNG.
+2. Load an individual SVG or PNG, or use the included `spritesheet.svg` or `spritesheet.png` with `atlas.json` for sprite coordinates.
+3. For PNG-only engines, choose the PNG ZIP and use the dimensions in its atlas.
 4. Include appropriate attribution in your credits.
 
 Example HTML (after extracting a deck into `assets/cards/`):
