@@ -18,7 +18,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
-          import json, shutil, urllib.request
+          import json, shutil
           root = Path.cwd()
           out = root / 'distribution-output'
           out.mkdir(exist_ok=True)
@@ -48,8 +48,7 @@ jobs:
                       z.extractall(target)
                       count += len(cards)
           assert count == 826
-          with urllib.request.urlopen('https://creativecommons.org/licenses/by/4.0/legalcode.txt', timeout=30) as response:
-              legal = response.read().decode('utf-8')
+          legal = (root / 'licenses' / 'CC-BY-4.0.txt').read_text(encoding='utf-8')
           assert len(legal) > 10000 and 'Attribution 4.0 International' in legal
           license_text = 'Copyright (c) 2026 Réussite Carte. Graphics, sprite sheets and atlas data: CC BY 4.0.\n\n' + legal
           readme = '''# Réussite Carte Playing Cards
