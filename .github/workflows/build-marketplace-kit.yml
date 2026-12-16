@@ -1,0 +1,72 @@
+name: Build reusable marketplace asset kit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-marketplace-kit.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and validate platform-neutral graphic pack
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import json, hashlib, shutil
+          root=Path.cwd()
+          out=root/'marketplace-kit'
+          out.mkdir(exist_ok=True)
+          stage=out/'staging'
+          stage.mkdir()
+          decks=['classic-french','minimalist','vintage','high-contrast','four-color','large-index','pixel-art']
+          records=[]
+          for deck in decks:
+              for fmt,folder in [('png','png'),('svg','decks')]:
+                  src=root/folder/f'{deck}-playing-cards-{fmt}.zip'
+                  dest=stage/'cards'/deck/fmt
+                  dest.mkdir(parents=True)
+                  with ZipFile(src) as z:
+                      assert z.testzip() is None
+                      assert all(not Path(n).is_absolute() and '..' not in Path(n).parts for n in z.namelist())
+                      atlas=json.loads(z.read('atlas.json'))
+                      names=[c['file'] for c in atlas['cards']]
+                      assert len(names)==len(set(names))==59
+                      assert set(names)<=set(z.namelist())
+                      assert f'spritesheet.{fmt}' in z.namelist()
+                      assert 'LICENSE.txt' in z.namelist()
+                      z.extractall(dest)
+                      for name in names+[f'spritesheet.{fmt}']:
+                          data=(dest/name).read_bytes()
+                          assert data.startswith(b'\x89PNG\r\n\x1a\n') if fmt=='png' else b'<svg' in data
+                          records.append({'path':(dest/name).relative_to(stage).as_posix(),'sha256':hashlib.sha256(data).hexdigest(),'deck':deck,'format':fmt,'role':'spritesheet' if name.startswith('spritesheet.') else 'individual'})
+          assert len(records)==840
+          assert sum(r['role']=='individual' for r in records)==826
+          license_text=(root/'licenses'/'CC-BY-4.0.txt').read_text(encoding='utf-8')
+          (stage/'LICENSE.txt').write_text('Copyright (c) 2026 Réussite Carte. Graphics and atlas data: CC BY 4.0.\n\n'+license_text,encoding='utf-8')
+          (stage/'README.txt').write_text('Réussite Carte — Playing Cards, 7 free decks\n413 designs (826 individual PNG/SVG files), 14 sprite sheets and 14 JSON atlases.\nEach deck: 52 faces, 2 jokers, 3 backs and 2 board markers. French court indices V/D/R (J/Q/K).\nOriginal artwork created with AI assistance; no modification to the original graphics in this repack.\nCredit: Playing card graphics by Réussite Carte — CC BY 4.0. Indicate changes.\nhttps://reussite-carte.com/ressources-cartes/\nhttps://creativecommons.org/licenses/by/4.0/\nhttps://github.com/jackyroben/playing-cards-png-svg\n',encoding='utf-8')
+          (stage/'manifest.json').write_text(json.dumps({'title':'Réussite Carte Playing Cards','license':'CC-BY-4.0','creator':'Réussite Carte','source':'https://reussite-carte.com/ressources-cartes/','ai_assisted':True,'files':records},indent=2),encoding='utf-8')
+          def pack(dest,base):
+              with ZipFile(dest,'w',ZIP_DEFLATED) as z:
+                  for f in sorted(base.rglob('*')):
+                      if f.is_file(): z.write(f,f.relative_to(base))
+              with ZipFile(dest) as z:
+                  assert z.testzip() is None
+          pack(out/'reussite-carte-seven-decks.zip',stage)
+          shutil.copy2(stage/'manifest.json',out/'asset-manifest.json')
+          shutil.copy2(root/'png'/'classic-french-playing-cards-png.zip',out/'classic-french-png-original.zip')
+          # For a single-deck candidate: preserve the original source ZIP, and expose a real preview.
+          shutil.copy2(stage/'cards'/'classic-french'/'png'/'spritesheet.png',out/'classic-french-preview.png')
+          shutil.rmtree(stage)
+          print('Verified 826 individual images, 14 sprite sheets, 14 atlases and original licensing.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-asset-kit
+          path: marketplace-kit/
+          retention-days: 30
+          if-no-files-found: error
