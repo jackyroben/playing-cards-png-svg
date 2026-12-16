@@ -1,0 +1,106 @@
+name: Build npm and Godot asset packages
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-distribution.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate original assets and assemble packages
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import json, shutil, urllib.request
+          root = Path.cwd()
+          out = root / 'distribution-output'
+          out.mkdir(exist_ok=True)
+          stage = out / 'npm-package'
+          stage.mkdir(exist_ok=True)
+          site = 'https://reussite-carte.com/ressources-cartes/'
+          repo = 'https://github.com/jackyroben/playing-cards-png-svg'
+          decks = ['classic-french','minimalist','vintage','high-contrast','four-color','large-index','pixel-art']
+          count = 0
+          for deck in decks:
+              for fmt, folder in [('png','png'),('svg','decks')]:
+                  target = stage / 'cards' / deck / fmt
+                  target.mkdir(parents=True)
+                  with ZipFile(root / folder / f'{deck}-playing-cards-{fmt}.zip') as z:
+                      assert z.testzip() is None
+                      names = z.namelist()
+                      assert all(not Path(n).is_absolute() and '..' not in Path(n).parts for n in names)
+                      atlas = json.loads(z.read('atlas.json'))
+                      cards = [c['file'] for c in atlas['cards']]
+                      assert len(cards) == len(set(cards)) == 59
+                      assert set(cards) <= set(names)
+                      assert f'spritesheet.{fmt}' in names
+                      assert 'LICENSE.txt' in names
+                      for name in cards + [f'spritesheet.{fmt}']:
+                          data = z.read(name)
+                          assert data.startswith(b'\x89PNG\r\n\x1a\n') if fmt == 'png' else b'<svg' in data
+                      z.extractall(target)
+                      count += len(cards)
+          assert count == 826
+          with urllib.request.urlopen('https://creativecommons.org/licenses/by/4.0/legalcode.txt', timeout=30) as response:
+              legal = response.read().decode('utf-8')
+          assert len(legal) > 10000 and 'Attribution 4.0 International' in legal
+          license_text = 'Copyright (c) 2026 Réussite Carte. Graphics, sprite sheets and atlas data: CC BY 4.0.\n\n' + legal
+          readme = '''# Réussite Carte Playing Cards
+
+          Seven French-indexed decks, 413 designs in both PNG and SVG (826 individual images), with sprite sheets and JSON atlases. Each deck contains 52 faces, two jokers, three backs and two board markers. French court indices V/D/R correspond to J/Q/K.
+
+          ## npm
+          Install using npm install reussite-carte-playing-cards after the package is published. This is a static asset package, not executable JavaScript. Load images from cards/<deck>/<format>/ using your game bundler or copy them to your public assets directory.
+
+          ## Godot
+          Place addons/reussite_carte_playing_cards in an existing Godot project. Use imported PNG or SVG textures with Sprite2D or TextureRect. Consult each atlas.json for sprite coordinates. No plugin activation needed.
+
+          ## Attribution
+          Playing card graphics by Réussite Carte — CC BY 4.0.
+          https://reussite-carte.com/ressources-cartes/
+          https://creativecommons.org/licenses/by/4.0/
+          Indicate changes. Created with AI assistance. This packaging preserves original artwork. No promotional links beyond appropriate attribution are required.
+          Original sources: https://github.com/jackyroben/playing-cards-png-svg
+          '''
+          (stage/'README.md').write_text(readme, encoding='utf-8')
+          (stage/'LICENSE').write_text(license_text, encoding='utf-8')
+          package = dict(name='reussite-carte-playing-cards',version='1.0.0',description='Seven French playing-card decks: 413 designs in PNG and SVG, sprite sheets and JSON atlases.',license='CC-BY-4.0',author='Jacky — Réussite Carte',homepage=site,repository={'type':'git','url':'git+'+repo+'.git'},keywords=['playing-cards','solitaire','card-game','game-assets','png','svg','spritesheet'],files=['cards','LICENSE','README.md'])
+          (stage/'package.json').write_text(json.dumps(package, indent=2)+'\n')
+          godot = out/'godot'
+          addon = godot/'addons'/'reussite_carte_playing_cards'
+          addon.mkdir(parents=True)
+          shutil.copytree(stage/'cards',addon/'cards')
+          for dest in (godot, addon):
+              (dest/'LICENSE').write_text(license_text,encoding='utf-8')
+              (dest/'README.md').write_text(readme,encoding='utf-8')
+          (godot/'.gitignore').write_text('.godot/\n')
+          with ZipFile(out/'reussite-carte-playing-cards-godot.zip','w',ZIP_DEFLATED) as z:
+              for f in sorted(godot.rglob('*')):
+                  if f.is_file(): z.write(f,f.relative_to(godot))
+          with ZipFile(out/'reussite-carte-playing-cards-godot.zip') as z:
+              assert z.testzip() is None
+              assert sum(n.endswith(('.png','.svg')) for n in z.namelist()) == 840
+          print(f'Validated {count} original individual images; Godot ZIP includes 14 sprite sheets.')
+          PY
+          cd distribution-output/npm-package
+          npm pack --ignore-scripts --pack-destination ..
+          cd ..
+          tar -tzf reussite-carte-playing-cards-1.0.0.tgz > npm-contents.txt
+          test "$(grep -Ec '\.(png|svg)$' npm-contents.txt)" -eq 840
+      - name: Upload packages for manual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: reussite-carte-distribution-packages
+          path: |
+            distribution-output/*.tgz
+            distribution-output/*godot.zip
+            distribution-output/npm-contents.txt
+          retention-days: 1
+          if-no-files-found: error
