@@ -6,6 +6,16 @@ Seven free playing card deck designs for solitaire, poker, blackjack, educationa
 
 ![Classic French playing cards sprite sheet](previews/classic-french-playing-cards.svg)
 
+## Install with npm
+
+The complete collection is also available as the [playing-cards-png-svg npm package](https://www.npmjs.com/package/playing-cards-png-svg):
+
+```sh
+npm install playing-cards-png-svg
+```
+
+The package contains all seven decks under `cards/<deck>/<format>/`. It replaces the original package name `reussite-carte-playing-cards`; use the new name for future installations and updates.
+
 ## Download playing card assets
 
 | Deck style | PNG ZIP (2×) | SVG ZIP | Preview |
